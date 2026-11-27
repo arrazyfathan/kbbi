@@ -23,6 +23,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -47,6 +51,9 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,8 +66,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ import com.arrazyfathan.kbbi.core.presentation.designsystem.TextP
 import com.arrazyfathan.kbbi.feature.wordstudy.domain.model.AiBackendProviderModel
 import com.arrazyfathan.kbbi.feature.wordstudy.domain.model.AiCustomProviderModel
 import com.arrazyfathan.kbbi.feature.wordstudy.domain.model.AiProviderMode
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -545,9 +551,31 @@ private fun CustomProviderEditor(
             TextButton(onClick = { onAction(AiSettingsAction.OnAddModel) }) {
                 Text(stringResource(R.string.ai_settings_add_model))
             }
-            OutlinedTextField(
-                value = state.apiKey,
-                onValueChange = { onAction(AiSettingsAction.OnApiKeyChanged(it)) },
+            val apiKeyState =
+                key(state.editingProviderId) {
+                    rememberTextFieldState(initialText = state.apiKey)
+                }
+            val latestApiKey by rememberUpdatedState(state.apiKey)
+            val latestOnAction by rememberUpdatedState(onAction)
+
+            LaunchedEffect(apiKeyState) {
+                snapshotFlow { apiKeyState.text.toString() }
+                    .distinctUntilChanged()
+                    .collect { value ->
+                        if (value != latestApiKey) {
+                            latestOnAction(AiSettingsAction.OnApiKeyChanged(value))
+                        }
+                    }
+            }
+
+            LaunchedEffect(apiKeyState, state.apiKey) {
+                if (state.apiKey.isEmpty() && apiKeyState.text.isNotEmpty()) {
+                    apiKeyState.clearText()
+                }
+            }
+
+            OutlinedSecureTextField(
+                state = apiKeyState,
                 label = {
                     Text(
                         stringResource(
@@ -560,15 +588,14 @@ private fun CustomProviderEditor(
                     )
                 },
                 placeholder = {
-                    if (state.hasSavedApiKey && state.apiKey.isEmpty()) Text("••••••••••••")
+                    if (state.hasSavedApiKey && apiKeyState.text.isEmpty()) Text("••••••••••••")
                 },
-                visualTransformation =
+                textObfuscationMode =
                     if (state.isApiKeyVisible) {
-                        VisualTransformation.None
+                        TextObfuscationMode.Visible
                     } else {
-                        PasswordVisualTransformation()
+                        TextObfuscationMode.Hidden
                     },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
                     IconButton(onClick = { onAction(AiSettingsAction.OnApiKeyVisibilityToggled) }) {
                         Icon(
@@ -578,7 +605,6 @@ private fun CustomProviderEditor(
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Column(

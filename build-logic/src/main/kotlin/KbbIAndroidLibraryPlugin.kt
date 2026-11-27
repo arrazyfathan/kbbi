@@ -9,7 +9,12 @@ class KbbIAndroidLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginManager.apply("com.android.library")
         target.extensions.configure<LibraryExtension> {
-            compileSdk = 37
+            compileSdk {
+                version =
+                    release(37) {
+                        minorApiLevel = 2
+                    }
+            }
             defaultConfig {
                 minSdk = 24
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
