@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Created by Ar Razy Fathan Rabbani on 17/03/23.
@@ -119,11 +120,10 @@ class WordRepository(
     override suspend fun getTranslation(word: String): AppResult<TranslateModel, DataError> =
         remoteDataSource.translate(word)
 
-    override suspend fun getTopWords(limit: Int): AppResult<List<TopWordModel>, DataError> {
-        val remoteResult = topWordsRemoteDataSource.getTopWords(limit)
-        return when (remoteResult) {
+    override suspend fun getTopWords(limit: Int): AppResult<List<TopWordModel>, DataError> =
+        when (val remoteResult = topWordsRemoteDataSource.getTopWords(limit)) {
             is AppResult.Success -> {
-                runCatching {
+                try {
                     withContext(Dispatchers.IO) {
                         localDataSource.replaceTopWords(
                             remoteResult.data.mapIndexed { index, topWord ->
@@ -131,6 +131,10 @@ class WordRepository(
                             },
                         )
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort cache write; preserve the successful remote response.
                 }
                 remoteResult
             }
@@ -148,7 +152,6 @@ class WordRepository(
                 }
             }
         }
-    }
 
     /**
      * Emits the locally cached top words immediately (offline-first), falling back to an empty list

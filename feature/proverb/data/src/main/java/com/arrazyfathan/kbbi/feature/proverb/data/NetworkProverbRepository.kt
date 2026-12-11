@@ -13,6 +13,7 @@ import com.arrazyfathan.kbbi.feature.proverb.domain.model.ProverbDetailModel
 import com.arrazyfathan.kbbi.feature.proverb.domain.model.ProverbModel
 import com.arrazyfathan.kbbi.feature.proverb.domain.repository.ProverbRepository
 import kotlinx.coroutines.flow.Flow
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val PROVERB_PAGE_SIZE = 20
 private const val PROVERB_PREFETCH_DISTANCE = 5
@@ -54,8 +55,12 @@ class NetworkProverbRepository(
     override suspend fun getProverbMeaning(slug: String): AppResult<ProverbDetailModel, DataError> =
         when (val result = remoteDataSource.getProverbMeaning(slug)) {
             is AppResult.Success -> {
-                runCatching {
+                try {
                     localDataSource.upsertProverbDetail(result.data.toCachedProverbDetail())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort cache write; preserve the successful remote response.
                 }
                 result
             }

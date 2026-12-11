@@ -269,7 +269,11 @@ class AiConfigurationDataStore(
             preferences[CUSTOM_PROVIDERS_JSON] = json.encodeToString(providers)
             preferences.incrementRevision()
         }
-        runCatching { secretCipher.deleteKey() }
+        try {
+            secretCipher.deleteKey()
+        } catch (_: Exception) {
+            // Best-effort cleanup of broken keystore entry.
+        }
     }
 }
 

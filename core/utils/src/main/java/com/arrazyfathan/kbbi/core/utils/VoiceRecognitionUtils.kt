@@ -149,8 +149,10 @@ class VoiceRecognitionController(
 
     private fun dispatchCallback(callback: () -> Unit) {
         runOnMain {
-            runCatching {
+            try {
                 if (!isDestroyed) callback()
+            } catch (_: Exception) {
+                // Ignore callback failures during recognizer dispatch.
             }
         }
     }

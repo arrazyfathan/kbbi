@@ -41,15 +41,23 @@ private class FirebaseNetworkPerformanceTrace(
 
     override fun response(statusCode: Int, contentType: String?, payloadSizeBytes: Long?) {
         if (stopped.get()) return
-        runCatching {
+        try {
             metric.setHttpResponseCode(statusCode)
             contentType?.let(metric::setResponseContentType)
             payloadSizeBytes?.let(metric::setResponsePayloadSize)
+        } catch (_: Exception) {
+            // Ignore metric reporting failures.
         }
     }
 
     override fun stop() {
-        if (stopped.compareAndSet(false, true)) runCatching { metric.stop() }
+        if (stopped.compareAndSet(false, true)) {
+            try {
+                metric.stop()
+            } catch (_: Exception) {
+                // Ignore metric stop failures.
+            }
+        }
     }
 }
 

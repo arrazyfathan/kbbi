@@ -10,6 +10,7 @@ import com.arrazyfathan.kbbi.feature.proverb.data.source.remote.ProverbRemoteDat
 import com.arrazyfathan.kbbi.feature.proverb.domain.model.ProverbModel
 import com.arrazyfathan.kbbi.feature.proverb.domain.model.ProverbPageModel
 import com.arrazyfathan.kbbi.feature.proverb.domain.model.ProverbPagingException
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val FIRST_PAGE = 1
 
@@ -24,12 +25,16 @@ class ProverbPagingSource(
         return when (val result = remoteDataSource.getProverbs(page = page, limit = pageSize, query = query)) {
             is AppResult.Success -> {
                 val pageData = result.data
-                runCatching {
+                try {
                     localDataSource.replaceProverbPage(
                         query = query,
                         page = page,
                         proverbs = pageData.toCachedProverbs(query),
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort cache write; preserve the successful remote response.
                 }
                 pageData.toLoadResult()
             }

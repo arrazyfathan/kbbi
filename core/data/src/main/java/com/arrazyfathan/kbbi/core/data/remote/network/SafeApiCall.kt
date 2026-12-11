@@ -133,16 +133,22 @@ suspend inline fun <reified T : Any> safeCall(
         return AppResult.Error(DataError.Unknown)
     }
 
-    runCatching {
+    try {
         trace.response(
             statusCode = response.status.value,
             contentType = response.headers[HttpHeaders.ContentType],
             payloadSizeBytes = response.headers[HttpHeaders.ContentLength]?.toLongOrNull(),
         )
+    } catch (_: Exception) {
+        // Ignore trace reporting failures.
     }
     responseToResult(response)
 } finally {
-    runCatching { trace.stop() }
+    try {
+        trace.stop()
+    } catch (_: Exception) {
+        // Ignore trace stop failures.
+    }
 }
 
 @PublishedApi

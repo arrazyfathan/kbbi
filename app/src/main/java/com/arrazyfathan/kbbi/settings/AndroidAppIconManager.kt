@@ -15,11 +15,17 @@ class AndroidAppIconManager(
     private val packageManager = context.packageManager
     private val packageName = context.packageName
 
+    // PackageManager can surface different runtime failures while repairing icon state.
+    @Suppress("TooGenericExceptionCaught")
     override fun currentIcon(): AppIcon {
         val states = componentStates()
         val current = resolveCurrentAppIcon(states)
         if (!hasExactlyOneEnabledIcon(states)) {
-            runCatching { applyIcon(AppIcon.DEFAULT) }
+            try {
+                applyIcon(AppIcon.DEFAULT)
+            } catch (_: Exception) {
+                // Best-effort repair of inconsistent launcher alias state.
+            }
         }
         return current
     }
@@ -38,7 +44,11 @@ class AndroidAppIconManager(
             AppIconChangeResult.SUCCESS
         } catch (error: Exception) {
             AppLogger.error("AppIcon", error, "App icon change failed")
-            runCatching { restoreStates(previousStates) }
+            try {
+                restoreStates(previousStates)
+            } catch (_: Exception) {
+                // Best-effort rollback after an icon change failure.
+            }
             AppIconChangeResult.FAILURE
         }
     }
