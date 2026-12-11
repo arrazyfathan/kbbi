@@ -3,15 +3,22 @@
 KBBI is an unofficial, AI-assisted Android dictionary for **Kamus Besar Bahasa Indonesia**, built for fast lookup, offline-friendly reading, word study, proverbs, translations, bookmarks, and daily learning reminders.
 
 <p align="center">
-  <a href="https://github.com/arrazyfathan/kbbi/releases/download/5.15.1/kbbi-v5.15.1-release.apk"><strong>⬇ Download KBBI 5.15.1 APK</strong></a>
-  ·
-  <a href="https://github.com/arrazyfathan/kbbi/releases/latest">Latest release notes</a>
+  <a href="https://github.com/arrazyfathan/kbbi/releases/latest/download/kbbi-latest-release.apk"><img alt="Download latest KBBI APK" src="https://img.shields.io/github/v/release/arrazyfathan/kbbi?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;label=Download%20APK&amp;color=3DDC84"/></a>
+  <a href="https://github.com/arrazyfathan/kbbi/releases/latest"><img alt="Latest release notes" src="https://img.shields.io/badge/Release%20Notes-Latest-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white"/></a>
 </p>
 
 <p align="center">
-  <a href="https://opensource.org/licenses/Apache-2.0"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-blue.svg"/></a>
-  <a href="https://android-arsenal.com/api?level=24"><img alt="Minimum API 24" src="https://img.shields.io/badge/API-24%2B-brightgreen.svg"/></a>
-  <a href="https://github.com/arrazyfathan/kbbi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/arrazyfathan/kbbi"/></a>
+  <a href="https://github.com/arrazyfathan/kbbi/actions/workflows/android.yml"><img alt="Android CI" src="https://img.shields.io/github/actions/workflow/status/arrazyfathan/kbbi/android.yml?branch=main&amp;style=flat&amp;logo=githubactions&amp;logoColor=white&amp;label=Android%20CI"/></a>
+  <a href="https://github.com/arrazyfathan/kbbi/actions/workflows/quality.yml"><img alt="Quality Check" src="https://img.shields.io/github/actions/workflow/status/arrazyfathan/kbbi/quality.yml?branch=main&amp;style=flat&amp;logo=githubactions&amp;logoColor=white&amp;label=Quality%20Check"/></a>
+  <a href="https://github.com/arrazyfathan/kbbi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/arrazyfathan/kbbi?style=flat&amp;logo=github&amp;label=Release"/></a>
+  <a href="https://github.com/arrazyfathan/kbbi/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/arrazyfathan/kbbi/total?style=flat&amp;logo=github&amp;label=Downloads&amp;color=brightgreen"/></a>
+</p>
+<p align="center">
+  <a href="https://android-arsenal.com/api?level=24"><img alt="Minimum API 24" src="https://img.shields.io/badge/API-24%2B-3DDC84?style=flat&amp;logo=android&amp;logoColor=white"/></a>
+  <a href="https://developer.android.com/tools/releases/platforms"><img alt="Target SDK 37" src="https://img.shields.io/badge/Target%20SDK-37-3DDC84?style=flat&amp;logo=android&amp;logoColor=white"/></a>
+  <a href="https://kotlinlang.org"><img alt="Kotlin version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Farrazyfathan%2Fkbbi%2Fmain%2Fgradle%2Flibs.versions.toml&amp;query=%24.versions.kotlin&amp;label=Kotlin&amp;color=7F52FF&amp;logo=kotlin&amp;logoColor=white&amp;style=flat"/></a>
+  <a href="https://developer.android.com/compose"><img alt="Jetpack Compose BOM version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Farrazyfathan%2Fkbbi%2Fmain%2Fgradle%2Flibs.versions.toml&amp;query=%24.versions.composeBom&amp;label=Compose&amp;color=4285F4&amp;logo=jetpackcompose&amp;logoColor=white&amp;style=flat"/></a>
+  <a href="https://opensource.org/licenses/Apache-2.0"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-blue?style=flat&amp;logo=apache&amp;logoColor=white"/></a>
 </p>
 
 > The APK is distributed through GitHub Releases. Android may ask you to allow installation from your browser or file manager. Verify that the download comes from `github.com/arrazyfathan/kbbi` before installing it.
@@ -305,7 +312,7 @@ git tag 5.21.5-dev
 git push origin 5.21.5-dev
 ```
 
-The workflow validates tests, lint, and the `developmentDebug` APK before uploading it with `appDistributionUploadDevelopmentDebug`. Branch pushes and pull requests remain validation-only. Production tags continue to publish the signed production APK as a GitHub Release.
+The workflow validates unit tests and the `developmentDebug` APK before uploading it with `appDistributionUploadDevelopmentDebug`. Branch pushes and pull requests remain validation-only. Production tags continue to publish the signed production APK as a GitHub Release.
 
 The configured tester is listed in [`app/firebase/testers.txt`](app/firebase/testers.txt). CI generates [`app/firebase/release-notes.txt`](app/firebase/release-notes.txt) from commits since the nearest preceding reachable tag before uploading; the tracked file documents the canonical input path.
 
@@ -334,17 +341,17 @@ Version components come from [`app/version.properties`](app/version.properties).
 
 ## Testing and quality
 
-Run the same validation used by CI:
+Run the same build and test validation used by `Android CI`:
 
 ```sh
-./gradlew testDevelopmentDebugUnitTest lintDevelopmentDebug assembleDevelopmentDebug --stacktrace
+./gradlew testDevelopmentDebugUnitTest assembleDevelopmentDebug --stacktrace
 ```
 
-Additional checks:
+Run the same formatting and static-analysis checks used by `Quality Check`:
 
 ```sh
-./gradlew detekt
-./gradlew ktlintCheck
+./gradlew :app:ktlintCheck :app:detekt --stacktrace
+./gradlew lintDevelopmentDebug --stacktrace
 ```
 
 Run connected Android tests on an emulator or device:
@@ -397,10 +404,14 @@ export ANDROID_KEY_PASSWORD=your-key-password
 
 ## CI/CD and releases
 
-The workflow in [`.github/workflows/android.yml`](.github/workflows/android.yml) performs the following:
+The workflows in [`.github/workflows/`](.github/workflows/) perform the following:
 
-- Pull requests and pushes to `main`: unit tests, Android lint, and a development debug APK.
-- Version tags: signed production APK build, artifact upload, generated commit notes, and GitHub Release publication.
+- **Android CI** ([`.github/workflows/android.yml`](.github/workflows/android.yml)):
+  - Pull requests and pushes to `main`: unit tests and a development debug APK.
+  - `-dev` tags: unit tests, development debug APK validation, and Firebase App Distribution upload.
+  - Version tags: signed production APK build (plus a `kbbi-latest-release.apk` alias for the permanent README download link), artifact upload, generated commit notes, and GitHub Release publication.
+- **Quality Check** ([`.github/workflows/quality.yml`](.github/workflows/quality.yml)):
+  - Pull requests and pushes to `main`: Ktlint (`:app:ktlintCheck`), Detekt (`:app:detekt`), and Android Lint (`lintDevelopmentDebug`).
 
 Release secrets:
 

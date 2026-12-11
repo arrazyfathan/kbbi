@@ -187,7 +187,7 @@ class EditorialMessagingService : FirebaseMessagingService() {
     }
 
     private fun Map<String, String>.toAppUpdateMessage(): AppUpdateMessage? {
-        val version = this["version_name"]?.takeIf { it.matches(Regex("v?\\d+(\\.\\d+){1,3}")) }
+        val version = this["version_name"]?.takeIf { it.matches(Regex("""v?\d+(\.\d+){1,3}""")) }
         val versionCode = this["version_code"]?.toLongOrNull()?.takeIf { it > 0 }
         val releaseId = this["release_id"]?.takeIf { it.isNotBlank() && it.length <= 100 }
         val expiryMillis = this["expires_at"]?.let(::parseIso8601Millis)

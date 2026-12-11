@@ -41,8 +41,8 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Run unit tests, lint, and development build
-        run: ./gradlew testDevelopmentDebugUnitTest lintDevelopmentDebug assembleDevelopmentDebug --stacktrace
+      - name: Run unit tests and development build
+        run: ./gradlew testDevelopmentDebugUnitTest assembleDevelopmentDebug --stacktrace
 
       - name: Verify development tag version
         if: github.event_name == 'push' && github.ref_type == 'tag' && endsWith(github.ref_name, '-dev')
@@ -301,11 +301,21 @@ jobs:
             } >> "$GITHUB_ENV"
           fi
 
+      - name: Stage stable latest APK alias
+        run: |
+          APK_PATH="$(find app/build/outputs/apk/production/release -name '*.apk' -type f -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "Unable to locate the release APK"
+            exit 1
+          fi
+          cp "$APK_PATH" "${{ runner.temp }}/kbbi-latest-release.apk"
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             app/build/outputs/apk/production/release/*.apk
+            ${{ runner.temp }}/kbbi-latest-release.apk
             ${{ runner.temp }}/kbbi-update-policy.json
           body: ${{ env.RELEASE_NOTES }}
 
