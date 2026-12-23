@@ -24,3 +24,5 @@ Gemfile.lock
 kbbi_keystore
 .obe.json
 /plan/*
+/.commandcode/settings.json
+/.commandcode/taste/taste.md
